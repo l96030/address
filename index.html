@@ -69,11 +69,11 @@
 <div class="wrap">
   <header>
     <h1>地址分布</h1>
-    <p>共 19 个地址点 · 点击任意项即复制 · <b>点「复制整条」会重新随机生成一套新信息</b></p>
-    <p style="margin-top:6px;font-size:11px;color:#b9bfc8">版本 v21 · 删除湖北武汉2218、四川成都9036、苏州2184、嘉陵道7027、布拖8182、渝中区2422</p>
+    <p>共 21 个地址点 · 点击任意项即复制 · <b>点「复制整条」会重新随机生成一套新信息</b></p>
+    <p style="margin-top:6px;font-size:11px;color:#b9bfc8">版本 v22 · 新增广州白云2826（只改xx部分）、重庆大溪沟2101（只收京东、禁三同件）</p>
   </header>
   <div id="app"></div>
-  <footer>共 19 个地址点</footer>
+  <footer>共 21 个地址点</footer>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -95,6 +95,11 @@ var DUSHOU=[
           "天津市南开区嘉陵道街道雅安道509号ABC3375座43栋酷酷超市"],
    staff:"极兔（南开嘉陵网点）：杨艳梅 白亚杰 韩振华 景华 王福和 苏肖飞 贾大红 许子刚 李子强 张元杰 · 中通（南开科技园）：李忠义 霍亚奎 马健 · 申通（南开工业园）：张慧 菜鸟速递 川府 嘉陵道 融创 · 韵达（南开区新广开）：李月颖 · 圆通（南开嘉陵）：鄢丹丹 代建堂 柳凯 韩纪粉 马青春 李明永 贾自霞 廖鑫鑫 · 邮政（南开区延安路揽投部）：木塔塞尔·牙生 徐腾博 刘蕊 尤满玉 冯珂鑫 张景喆 赵松",
    note:"地址必须写「嘉陵道街道」，不能写成「嘉陵街道」"},
+  /* 广州白云：只改「xx街xx栋xx号」，畔安路80号 / 2地块 固定不动 */
+  {region:"广州白云",codes:["2826"],xx:true,
+   addr:"广东省广州市白云区人和镇畔安路80号云溪花园2地块21街38栋371号",
+   staff:"申通 / 圆通 / 韵达：李慧润 · 中通：郭志鹏 · 极兔：李永河 · 邮政：揭育政",
+   note:"只可以改动 xx 部分（街、栋、号），其余固定不变"},
   /* 武汉粮道中山路：紫金路昱府小区三种写法（门店 / 室 / 号楼单元室），尾号 8681 */
   {region:"武汉粮道中山路",codes:["8681"],
    addr:"湖北省武汉市武昌区粮道街道中山路377号紫金路昱府小区58栋1407室",
@@ -125,6 +130,13 @@ var BUSHOU=[
    addr:"上海市虹口区嘉兴路街道瑞虹路28弄C座36单元1071室",
    staff:"申通：江昕 何松海 · 邮政：陈敬 翟彬 段科 彭明玉 李敏 秦宇锋 周家旭 黄翼国 刘志坚 童志东 章俊 安振峰 刘欢 侯洪贵 · 韵达：陈建平 余世红 商天义 鲁晓会 霍林虎 彭明玉 张明亮 黎泽双 张巍巍 韦佳辉 赵效阔 林明浩 · 极兔：刘文明 刘活生 · 中通：杨凤英 邱雪梅 余婷 小马哥 · 圆通：黄红兵 郭明华 纪爱勤 袁新会",
    note:"公平路快递员签收；地址严格按照模板写，不要写商店、商城、小区"},
+  /* 重庆大溪沟：人和清风广场，只收京东；严禁三同件（姓名+地址+号码完全相同） */
+  {region:"重庆大溪沟",rule:"只收京东",rtype:"only",codes:["2101"],
+   addr:"重庆市渝中区大溪沟街道人和街62号附5号人和清风广场36栋3单元785室",
+   addrs:["重庆市渝中区大溪沟街道人和街62号附5号人和清风广场36栋3单元785室",
+          "重庆市渝中区大溪沟街道人和街62号附5号人和清风广场89栋媛媛美甲店"],
+   staff:"京东：谢同鑫 张胜华",
+   note:"不能三同件（姓名、地址、号码都一样），尤其是号码；同一人同一天下多单一定修改号码，尾号相同即可。三同件只结算一个（只有一个派费）"},
   {region:"北京石景山",rule:"不收邮政",rtype:"no",codes:["5222"],name:"张玉英",phone:"16303415222",
    addr:"北京市石景山区八角街道时代花园东街50号朗拾华府9栋2单元1401室",
    addrs:["北京市石景山区八角街道时代花园东街50号朗拾华府9栋2单元1401室",
@@ -219,7 +231,8 @@ function randPhone(codePool){
 // 「XX号」「XX弄」「XX期」「XX层」「XX楼」一律保持原样
 // loose=true 时（小区内部「38楼25号」这类写法），额外随机「楼」「号」
 // zone=true 时（「E区XX小区」这类写法），随机 A—F 区字母；室/房仍走普通随机
-function randAddr(addr,loose,zone){
+// xx=true 时（广州白云「X街X栋X号」），整组随机街/栋/号，不动固定门牌（畔安路80号、2地块）
+function randAddr(addr,loose,zone,xx){
   var s=addr
     .replace(/(\d+)号楼/g,function(){return rnd(BLD)+"号楼";})
     .replace(/(\d+)栋/g,function(){return rnd(BLD)+"栋";})
@@ -229,6 +242,9 @@ function randAddr(addr,loose,zone){
   }
   s=s.replace(/(\d+)室/g,function(){return rnd(ROOM)+"室";})
      .replace(/(\d+)房/g,function(){return rnd(ROOM)+"房";});
+  if(xx){
+    s=s.replace(/(\d+)街(\d+)栋(\d+)号/g,function(){return rndNum(1,99)+"街"+rnd(BLD)+"栋"+rndNum(1,999)+"号";});
+  }
   if(loose){
     s=s.replace(/(\d+)楼/g,function(){return rndNum(2,33)+"楼";})
        .replace(/(\d+)号/g,function(){return rndNum(1,88)+"号";});
@@ -254,7 +270,7 @@ function makeOneFrom(v,tail){
   return {
     name:randName(),
     phone:phone,
-    addr:randAddr(syncCode(tpl,v.codes,tail),v.loose,v.zone)
+    addr:randAddr(syncCode(tpl,v.codes,tail),v.loose,v.zone,v.xx)
   };
 }
 function makeOne(v){return makeOneFrom(v,rnd(v.codes));}
