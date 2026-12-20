@@ -70,7 +70,7 @@
   <header>
     <h1>地址分布</h1>
     <p>共 21 个地址点 · 点击任意项即复制 · <b>点「复制整条」会重新随机生成一套新信息</b></p>
-    <p style="margin-top:6px;font-size:11px;color:#b9bfc8">版本 v23 · 甪直迁至苏兴路B区新地址（尾号9429不变，收极兔）</p>
+    <p style="margin-top:6px;font-size:11px;color:#b9bfc8">版本 v24 · 弃用天津嘉陵道，新增苏州昆山8901（70栋及之前固定）</p>
   </header>
   <div id="app"></div>
   <footer>共 21 个地址点</footer>
@@ -92,13 +92,11 @@ var DUSHOU=[
    addr:"江苏省苏州市吴中区甪直镇苏兴路B区5栋6单元9429座",
    staff:"韵达 / 极兔：马媛媛 马传军 · 邮政：张莉 冷臣纯 沈国强 管晓晨 司马君龙 钱志荣 陈磊 戴俊峰 姚斌 霍林虎 · 圆通：陈梦珠 白旭兵",
    note:"「甪直镇」必须填；新地址收极兔（老地址无极兔，没有极兔单时老地址仍可用）"},
-  /* 天津嘉陵道：7027 已删，仅保留 3375；签收名单与「嘉陵道街道」备注保留 */
-  {region:"天津嘉陵道",rule:"无特殊限制",rtype:"ok",codes:["3375"],
-   addr:"天津市南开区嘉陵道街道雅安道509号ABC3375座33栋3单元102室",
-   addrs:["天津市南开区嘉陵道街道雅安道509号ABC3375座33栋3单元102室",
-          "天津市南开区嘉陵道街道雅安道509号ABC3375座43栋酷酷超市"],
-   staff:"极兔（南开嘉陵网点）：杨艳梅 白亚杰 韩振华 景华 王福和 苏肖飞 贾大红 许子刚 李子强 张元杰 · 中通（南开科技园）：李忠义 霍亚奎 马健 · 申通（南开工业园）：张慧 菜鸟速递 川府 嘉陵道 融创 · 韵达（南开区新广开）：李月颖 · 圆通（南开嘉陵）：鄢丹丹 代建堂 柳凯 韩纪粉 马青春 李明永 贾自霞 廖鑫鑫 · 邮政（南开区延安路揽投部）：木塔塞尔·牙生 徐腾博 刘蕊 尤满玉 冯珂鑫 张景喆 赵松",
-   note:"地址必须写「嘉陵道街道」，不能写成「嘉陵街道」"},
+  /* 苏州昆山：尚滨花园三期70栋及之前固定不动，只随机单元 / 楼 / 室 */
+  {region:"苏州昆山",codes:["8901"],fix:true,
+   addr:"江苏省苏州市昆山市锦溪镇尚滨花园三期70栋36单元6楼308室",
+   staff:"派件员：冯楷皓 · 圆通：江苏省昆山市锦溪 · 中通：昆山锦溪二部 · 极兔：苏州昆山锦溪镇网点 · 韵达：江苏昆山锦溪公司 · 申通：江苏昆山市锦溪镇公司 · 邮政：江浦南路妈妈驿站",
+   note:"70栋之前（含70栋）不能改动，只改单元、楼、室"},
   /* 广州白云：只改「xx街xx栋xx号」，畔安路80号 / 2地块 固定不动 */
   {region:"广州白云",codes:["2826"],xx:true,
    addr:"广东省广州市白云区人和镇畔安路80号云溪花园2地块21街38栋371号",
@@ -236,7 +234,14 @@ function randPhone(codePool){
 // loose=true 时（小区内部「38楼25号」这类写法），额外随机「楼」「号」
 // zone=true 时（「E区XX小区」这类写法），随机 A—F 区字母；室/房仍走普通随机
 // xx=true 时（广州白云「X街X栋X号」），整组随机街/栋/号，不动固定门牌（畔安路80号、2地块）
-function randAddr(addr,loose,zone,xx){
+// fix=true 时（苏州昆山「…70栋X单元X楼XXX室」），70栋及之前固定，只随机单元/楼/室
+function randAddr(addr,loose,zone,xx,fix){
+  if(fix){
+    return addr
+      .replace(/(\d+)单元/g,function(){return rnd(UNIT)+"单元";})
+      .replace(/(\d+)楼/g,function(){return rndNum(2,33)+"楼";})
+      .replace(/(\d{3,4})室/g,function(){return rndNum(1,9)+pad0(rndNum(0,99),2)+"室";});
+  }
   var s=addr
     .replace(/(\d+)号楼/g,function(){return rnd(BLD)+"号楼";})
     .replace(/(\d+)栋/g,function(){return rnd(BLD)+"栋";})
@@ -274,7 +279,7 @@ function makeOneFrom(v,tail){
   return {
     name:randName(),
     phone:phone,
-    addr:randAddr(syncCode(tpl,v.codes,tail),v.loose,v.zone,v.xx)
+    addr:randAddr(syncCode(tpl,v.codes,tail),v.loose,v.zone,v.xx,v.fix)
   };
 }
 function makeOne(v){return makeOneFrom(v,rnd(v.codes));}
