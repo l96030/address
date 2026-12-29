@@ -69,11 +69,11 @@
 <div class="wrap">
   <header>
     <h1>地址分布</h1>
-    <p>共 21 个地址点 · 点击任意项即复制 · <b>点「复制整条」会重新随机生成一套新信息</b></p>
-    <p style="margin-top:6px;font-size:11px;color:#b9bfc8">版本 v1</p>
+    <p>共 22 个地址点 · 点击任意项即复制 · <b>点「复制整条」会重新随机生成一套新信息</b></p>
+    <p style="margin-top:6px;font-size:11px;color:#b9bfc8">版本 v2 · 新增杭州纯邮政 9478（只收邮政）</p>
   </header>
   <div id="app"></div>
-  <footer>共 21 个地址点</footer>
+  <footer>共 22 个地址点</footer>
 </div>
 <div class="toast" id="toast"></div>
 <script>
@@ -160,7 +160,12 @@ var BUSHOU=[
    loose:true,
    staff:"中通 / 圆通：徐建英 · 申通：梁海阳 江克清 · 韵达：杜秀坤 · 极兔：刘活生 陆国红 徐正冬 刘水平 · 邮政：张俊伟 马瑞玲 邹利明 刘开通 王佳乐"},
   {region:"北京海淀",rule:"不收邮政",rtype:"no",codes:["0640"],name:"武秀",phone:"17004930640",
-   addr:"北京市海淀区甘家口街道首体南路5号院5号楼105号"}
+   addr:"北京市海淀区甘家口街道首体南路5号院5号楼105号"},
+  /* 杭州纯邮政：上灰团巷来豪小区「XX楼XXX号」，只随机楼层与门牌号 */
+  {region:"杭州纯邮政",rule:"只收邮政",rtype:"only",codes:["9478"],floorNo:true,
+   addr:"浙江省杭州市上城区紫阳街道上灰团巷来豪小区12楼305号",
+   staff:"上城邮政签收人：莫丹丹 钟显茂 黄芷茵 吴绍亮 李建周 沈超 姜彩玲 姜德振 莫鑫 叶俊金 伏兴民 朱传红 沈建根 张翔 莫军 南星桥第四揽投部",
+   note:"只收邮政，其他快递勿发"}
 ];
 var app=document.getElementById("app");
 function h4(text){var el=document.createElement("h4");el.className="sec";el.textContent=text;app.appendChild(el);}
@@ -230,7 +235,11 @@ function randPhone(codePool){
 // zone=true 时（「E区XX小区」这类写法），随机 A—F 区字母；室/房仍走普通随机
 // xx=true 时（广州白云「X街X栋X号」），整组随机街/栋/号，不动固定门牌（畔安路80号、2地块）
 // fix=true 时（苏州昆山「…70栋X单元X楼XXX室」），70栋及之前固定，只随机单元/楼/室
-function randAddr(addr,loose,zone,xx,fix){
+// floorNo=true 时（杭州纯邮政「…来豪小区X楼XXX号」），只随机「X楼XXX号」
+function randAddr(addr,loose,zone,xx,fix,floorNo){
+  if(floorNo){
+    return addr.replace(/(\d+)楼(\d+)号/g,function(){return rndNum(2,33)+"楼"+rndNum(101,999)+"号";});
+  }
   if(fix){
     return addr
       .replace(/(\d+)单元/g,function(){return rnd(UNIT)+"单元";})
@@ -274,7 +283,7 @@ function makeOneFrom(v,tail){
   return {
     name:randName(),
     phone:phone,
-    addr:randAddr(syncCode(tpl,v.codes,tail),v.loose,v.zone,v.xx,v.fix)
+    addr:randAddr(syncCode(tpl,v.codes,tail),v.loose,v.zone,v.xx,v.fix,v.floorNo)
   };
 }
 function makeOne(v){return makeOneFrom(v,rnd(v.codes));}
